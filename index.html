@@ -1711,6 +1711,18 @@ document.getElementById('dl-kpi1').addEventListener('click', async ()=>{
       v => String(v).startsWith('Breached') ? {bg:'FFC7CE', font:'9C0006'} : {bg:'FFEB9C', font:'9C6500'}, true);
     XLSX.utils.book_append_sheet(wb, wsRep, 'Report to Coordinadora');
 
+    // separate sheet: guides that carry a Coordinadora novelty (they stay out of the KPI / report rules above)
+    const NOV_HEADERS = ['Waybill','WMS Order','Product','Destination','Destination Terminal','Pickup Date','Promised (business days)','Deadline','Delivery Date','Business Days Late','Result','Novelty (Coordinadora)','Coordinadora Status','WMS Status'];
+    const novRows = dedupeByWaybill(out.kpi2.filter(r=>r.novedad)).map(r=>({
+      'Waybill': r.waybill, 'WMS Order': r.packageOrder, 'Product': r.producto, 'Destination': r.destino, 'Destination Terminal': r.termDestino,
+      'Pickup Date': fmtD(r.fechaRecogida), 'Promised (business days)': r.diasPrometidos, 'Deadline': ymd(r.promisedDeadline),
+      'Delivery Date': fmtD(r.fechaEntrega), 'Business Days Late': r.businessDaysLate, 'Result': r.oportunidad,
+      'Novelty (Coordinadora)': r.novedad, 'Coordinadora Status': r.estadoCoordinadora, 'WMS Status': r.estadoWms,
+    }));
+    const wsNov = XLSX.utils.json_to_sheet(novRows, {header: NOV_HEADERS});
+    styleSheet(wsNov, novRows.length, NOV_HEADERS.length, NOV_HEADERS.indexOf('Result'));
+    XLSX.utils.book_append_sheet(wb, wsNov, 'Novelty Guides');
+
     // keep the report sheet right after the first one so it is easy to find
     const repNames = ['Report to Coordinadora'];
     const orderNames = wb.SheetNames.slice();
